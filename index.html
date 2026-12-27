@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0e4d3c">
+  <meta property="og:title" content="Gastos compartidos">
+  <meta property="og:description" content="Abrí el enlace para ver el evento.">
+  <title>Gastos compartidos</title>
+  <style>
+    * { box-sizing: border-box; margin: 0 }
+    body {
+      min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      background: #0e4d3c; color: #f1faf5;
+      font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { position: relative; width: 100%; max-width: 400px }
+    svg { display: block; width: 168px; margin: 0 0 24px -12px }
+    h1 { font-size: 34px; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere }
+    p { margin-top: 12px }
+    a.abrir {
+      display: block; margin-top: 28px; padding: 17px; border-radius: 16px;
+      background: #e8bd63; color: #1d1603; text-align: center;
+      font-weight: 650; text-decoration: none;
+    }
+    a.abrir:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 3px }
+    .codigo {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-top: 28px; padding-top: 20px; border-top: 1px solid #ffffff38;
+    }
+    code { font: 600 16px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere }
+    button {
+      flex: none; padding: 11px 16px; border: 1px solid #ffffff70; border-radius: 12px;
+      background: none; color: inherit; font: inherit; cursor: pointer;
+    }
+    .nota { font-size: 15px; color: #cfe6db }
+    [hidden] { display: none !important }
+
+    body.vista {
+      --texto: #17211d; --suave: #4d5f57; --tarjeta: #fcfefd; --linea: #dce7e1;
+      --ingreso: #14724f; --egreso: #b2452c;
+      display: block; background: #eef4f1; color: var(--texto);
+    }
+    .vista main { max-width: 640px; margin: 0 auto }
+    .vista main > svg { display: none }
+    .total { padding: 24px; border-radius: 20px; background: #0e4d3c; color: #f1faf5 }
+    .total h1 { font-size: 26px }
+    .total strong { display: block; font-size: 36px; line-height: 1.2; overflow-wrap: anywhere }
+    h2 { margin: 28px 4px 8px; font-size: 20px }
+    ul { padding: 0; list-style: none; border-radius: 20px; background: var(--tarjeta); overflow: hidden }
+    li + li { border-top: 1px solid var(--linea) }
+    .fila { display: flex; justify-content: space-between; gap: 16px; padding: 14px 18px }
+    .fila > :first-child { min-width: 0; overflow-wrap: anywhere }
+    .fila > :last-child { flex: none; max-width: 55%; text-align: right; font-weight: 600 }
+    .fila small { display: block; color: var(--suave); font-size: 15px; font-weight: 400 }
+    summary { cursor: pointer; list-style: none }
+    summary::-webkit-details-marker { display: none }
+    summary:focus-visible { outline: 3px solid var(--ingreso); outline-offset: -3px }
+    summary small::after { content: " · Ver partes"; text-decoration: underline }
+    details[open] summary small::after { content: " · Ocultar partes" }
+    .partes { padding: 0 18px 14px 32px; color: var(--suave); font-size: 15px }
+    .partes div { display: flex; justify-content: space-between; gap: 16px }
+    .partes span:first-child { min-width: 0; overflow-wrap: anywhere }
+    .partes span:last-child { flex: none }
+    .a-favor { color: var(--ingreso) }
+    .en-contra { color: var(--egreso) }
+    .vista .nota { margin: 24px 4px; color: var(--suave) }
+    @media (prefers-color-scheme: dark) {
+      body.vista {
+        --texto: #e3ebe7; --suave: #a9bbb2; --tarjeta: #141f1b; --linea: #24332d;
+        --ingreso: #74d3a4; --egreso: #ff9f86;
+        background: #0b1210;
+      }
+      .total { background: #12483a }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="-100 -100 200 200" fill="none" stroke="#e8bd63" stroke-width=".9" aria-hidden="true"></svg>
+    <section id="valida" hidden>
+      <h1>Te invitaron a dividir gastos</h1>
+      <p>Abrí la app para ver de qué se trata. Podés aceptar o no.</p>
+      <a class="abrir" id="abrir">Abrir en Gastos</a>
+      <div class="codigo">
+        <code id="codigo"></code>
+        <button id="copiar" type="button">Copiar</button>
+      </div>
+      <p class="nota">Si no se abre, copiá el código y pegalo en la app, en Compartidos, Tengo una invitación. Si todavía no tenés la app, pedísela a quien te invitó.</p>
+    </section>
+    <section id="invalida" hidden>
+      <h1>Este enlace está incompleto</h1>
+      <p>Pedile a quien te lo mandó que te lo pase de nuevo, y abrilo tocándolo en el mensaje.</p>
+    </section>
+    <section id="cargando" hidden>
+      <h1>Buscando el evento…</h1>
+    </section>
+    <section id="vencida" hidden>
+      <h1>Este enlace ya no funciona</h1>
+      <p>Venció o lo anularon. Pedile uno nuevo a quien te lo mandó.</p>
+    </section>
+    <section id="fallo" hidden>
+      <h1>No pudimos cargar el evento</h1>
+      <p>Revisá tu conexión e intentá de nuevo.</p>
+      <p><button id="reintentar" type="button">Reintentar</button></p>
+    </section>
+    <section id="evento" hidden></section>
+  </main>
+  <script src="config.js"></script>
+  <script>
+    const trazos = [];
+    for (let k = 0; k < 6; k++) {
+      let d = '';
+      for (let i = 0; i <= 240; i++) {
+        const a = 2 * Math.PI * i / 240;
+        const r = 92 * (.72 + .28 * Math.cos(12 * a + k * Math.PI / 3));
+        d += (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(1) + ' ' + (r * Math.sin(a)).toFixed(1);
+      }
+      trazos.push(d + 'Z');
+    }
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', trazos.join(''));
+    document.querySelector('svg').append(path);
+
+    function mostrarSeccion(id) {
+      for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id;
+      document.body.classList.toggle('vista', id === 'evento');
+    }
+
+    function mostrar() {
+      const ver = /^#ver=([0-9A-F]{32})$/i.exec(location.hash);
+      if (ver) return cargarEvento(ver[1]);
+      const codigo = decodeURIComponent(location.hash.slice(1)).toUpperCase();
+      const valida = /^([0-9A-F]{4}-){3}[0-9A-F]{4}$/.test(codigo);
+      mostrarSeccion(valida ? 'valida' : 'invalida');
+      if (!valida) return;
+      document.getElementById('codigo').textContent = codigo;
+      document.getElementById('abrir').href = 'com.tuki.gastos://invitacion?codigo=' + codigo;
+    }
+
+    async function cargarEvento(codigo) {
+      const hash = location.hash;
+      mostrarSeccion('cargando');
+      let seccion = 'fallo';
+      try {
+        const { url, clave } = window.GASTOS;
+        const respuesta = await fetch(url + '/rest/v1/rpc/ver_evento', {
+          method: 'POST',
+          headers: { apikey: clave, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_codigo: codigo }),
+        });
+        const datos = await respuesta.json();
+        if (location.hash !== hash) return;
+        if (respuesta.ok) {
+          dibujarEvento(datos);
+          seccion = 'evento';
+        } else if (datos.code === 'GT404') {
+          seccion = 'vencida';
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      if (location.hash === hash) mostrarSeccion(seccion);
+    }
+
+    // Los textos los escriben otras personas: siempre van como texto, nunca como HTML.
+    function crear(etiqueta, clase, ...hijos) {
+      const e = document.createElement(etiqueta);
+      if (clase) e.className = clase;
+      e.append(...hijos);
+      return e;
+    }
+
+    // Los montos son centavos enteros, igual que en la app.
+    function dinero(centavos, moneda) {
+      const enteros = String(Math.floor(centavos / 100)).replace(/\d(?=(\d{3})+$)/g, '$&.');
+      const resto = centavos % 100;
+      return (moneda === 'ARS' ? '$' : moneda) + '\u00a0' + enteros
+        + (resto ? ',' + String(resto).padStart(2, '0') : '');
+    }
+
+    const fecha = f => f.slice(0, 10).split('-').reverse().join('/');
+
+    function calcularSaldos(e) {
+      const saldos = e.personas.map(() => 0);
+      for (const g of e.gastos) {
+        for (const p of g.pagos) saldos[p.persona] += p.centavos;
+        for (const p of g.partes) saldos[p.persona] -= p.centavos;
+      }
+      for (const d of e.devoluciones) {
+        saldos[d.de] += d.centavos;
+        saldos[d.a] -= d.centavos;
+      }
+      return saldos;
+    }
+
+    // Salda primero las diferencias más grandes, como Evento.transferencias en la app.
+    function calcularTransferencias(saldos) {
+      const pendientes = [...saldos];
+      const propuestas = [];
+      while (true) {
+        const debe = Math.min(...pendientes);
+        const recibe = Math.max(...pendientes);
+        if (!(debe < 0 && recibe > 0)) return propuestas;
+        const de = pendientes.indexOf(debe);
+        const a = pendientes.indexOf(recibe);
+        const centavos = Math.min(-debe, recibe);
+        propuestas.push({ de, a, centavos });
+        pendientes[de] += centavos;
+        pendientes[a] -= centavos;
+      }
+    }
+
+    function fila(titulo, detalle, valor, clase, etiqueta = 'div') {
+      return crear(etiqueta, 'fila',
+        crear('span', '', titulo, ...(detalle ? [crear('small', '', detalle)] : [])),
+        crear('span', clase, valor));
+    }
+
+    function dibujarEvento(e) {
+      const plata = c => dinero(c, e.moneda);
+      const nombre = i => e.personas[i];
+      const saldos = calcularSaldos(e);
+      const transferencias = calcularTransferencias(saldos);
+      const partes = e.personas.map((_, i) => e.gastos.reduce((total, g) =>
+        total + (g.partes.find(p => p.persona === i)?.centavos ?? 0), 0));
+      const contenido = [crear('div', 'total',
+        crear('h1', '', e.nombre),
+        crear('p', '', e.cerrado ? 'Total · Evento cerrado' : 'Total'),
+        crear('strong', '', plata(e.gastos.reduce((total, g) => total + g.centavos, 0))),
+        ...(e.gastos.length && !transferencias.length ? [crear('p', '', 'Nadie debe nada.')] : []))];
+      const lista = (titulo, filas) => {
+        if (filas.length) {
+          contenido.push(crear('h2', '', titulo),
+            crear('ul', '', ...filas.map(f => crear('li', '', f))));
+        }
+      };
+
+      lista('Para saldar', transferencias.map(t =>
+        fila(`${nombre(t.de)} → ${nombre(t.a)}`, '', plata(t.centavos))));
+      lista('Personas', e.personas.map((p, i) => {
+        const s = saldos[i];
+        return fila(p, 'Su parte: ' + plata(partes[i]),
+          s === 0 ? 'Al día' : (s > 0 ? 'Le deben ' : 'Debe ') + plata(Math.abs(s)),
+          s === 0 ? '' : s > 0 ? 'a-favor' : 'en-contra');
+      }));
+      lista('Gastos', e.gastos.length ? e.gastos.map(g => crear('details', '',
+        fila(g.descripcion, `${fecha(g.fecha)} · Pagó ${g.pagos.map(p => nombre(p.persona)).join(', ')}`,
+          plata(g.centavos), '', 'summary'),
+        crear('div', 'partes', ...g.partes.map(p => crear('div', '',
+          crear('span', '', nombre(p.persona)), crear('span', '', plata(p.centavos))))),
+      )) : [fila('Todavía no hay gastos.', '', '')]);
+      lista('Devoluciones', e.devoluciones.map(d =>
+        fila(`${nombre(d.de)} → ${nombre(d.a)}`, fecha(d.fecha), plata(d.centavos))));
+
+      contenido.push(crear('p', 'nota',
+        `Solo podés mirar. Para cargar gastos, pedile a quien te mandó el enlace que te invite a la app. El enlace vence el ${new Date(e.vence).toLocaleDateString('es-AR')}.`));
+      document.getElementById('evento').replaceChildren(...contenido);
+    }
+
+    addEventListener('hashchange', mostrar);
+    document.getElementById('reintentar').addEventListener('click', mostrar);
+    mostrar();
+
+    const boton = document.getElementById('copiar');
+    boton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(document.getElementById('codigo').textContent);
+        boton.textContent = 'Copiado';
+      } catch {
+        getSelection().selectAllChildren(document.getElementById('codigo'));
+      }
+    });
+  </script>
+</body>
+</html>
